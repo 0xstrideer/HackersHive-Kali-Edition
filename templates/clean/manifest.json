@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "id": "clean",
+  "name": "Clean",
+  "version": "1.0.0",
+  "description": "Interface minimalista e discreta: tons escuros, painel simples, ícones padrão do Kali, terminal limpo e papel de parede sóbrio.",
+  "author": "Kali Linux Theme Customizer",
+  "license": "MIT",
+  "desktop": ["xfce"],
+  "preview": "wallpaper/clean.svg",
+  "tags": ["dark", "minimal"],
+  "requires": {
+    "commands": ["xfconf-query"]
+  },
+  "settings": {
+    "appearance": {
+      "gtk_theme": ["Kali-Dark", "Adwaita-dark"]
+    },
+    "icons": {
+      "icon_theme": ["Flat-Remix-Blue-Dark", "Papirus-Dark", "Adwaita"]
+    },
+    "windows": {
+      "theme": ["Kali-Dark", "Default"],
+      "button_layout": "O|HMC"
+    },
+    "wallpaper": {
+      "image": "wallpaper/clean.svg",
+      "style": "zoomed"
+    },
+    "panel": {
+      "background": "#0E1013",
+      "opacity": 100
+    },
+    "menu": {
+      "icon_name": "kali-menu",
+      "show_title": false,
+      "accent": "#5E81AC",
+      "accent_background": "#0E1013"
+    },
+    "terminal": {
+      "scheme_name": "KTC-Clean",
+      "background": "#0C0E12",
+      "foreground": "#D0D4DA",
+      "cursor": "#9FB3C8",
+      "palette": [
+        "#1B1F26", "#BF616A", "#A3BE8C", "#EBCB8B", "#5E81AC", "#B48EAD", "#88C0D0", "#C8CDD3",
+        "#4C566A", "#D08770", "#B5D19C", "#F0D399", "#81A1C1", "#C9A6C2", "#8FBCBB", "#ECEFF4"
+      ]
+    },
+    "prompt": {
+      "label": "{user}㉿{host}",
+      "style": "two_line",
+      "frame_color": "#5C6773",
+      "label_color": "#9FB3C8",
+      "path_color": "#D0D4DA",
+      "symbol_color": "#9FB3C8"
+    }
+  }
+}
