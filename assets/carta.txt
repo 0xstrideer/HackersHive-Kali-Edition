@@ -1,0 +1,18 @@
+Donda,
+
+Este Kali personalizado é dedicado a você.
+
+Cada detalhe em preto e amarelo, cada hexágono e até aquele "hackers㉿hive" que 
+aparece no terminal são uma forma de agradecer por tudo o que você compartilha
+com a comunidade. Seu jeito de ensinar torna a cibersegurança algo totalmente
+diferente, e é o que desperta em muita gente, inclusive em mim, a vontade de
+estudar, praticar e nunca parar de gostar tanto dessa área.
+
+Este pequeno projeto nasceu dessa inspiração. Que ele deixe o seu Kali com a
+cara da nossa colmeia e que continue lembrando a todos que conhecimento
+compartilhado é conhecimento multiplicado.
+
+Obrigado por todos os ensinamentos.
+
+Com admiração,
+0xstrideer
