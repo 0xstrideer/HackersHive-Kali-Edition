@@ -15,7 +15,7 @@ BACKUP="$DATA/backup"
 GTK_THEME="Colloid-Yellow-Dark"
 FALLBACK_THEME="Kali-Dark"
 ICON_THEME="Papirus-Dark"
-SCHEME="WhiteOnBlack"   # esquema que já vem com o QTerminal
+SCHEME="WhiteOnBlack"
 DISPLAY_NAME="Hackers Hive"
 WALLPAPER="$DATA/wallpaper-hackers-hive.png"
 ICON="$DATA/icon-hackers-hive.jpg"
@@ -30,20 +30,19 @@ warn()    { printf '  %s[!]%s %s\n' "$Y" "$R" "$*"; }
 err()     { printf '  %s[ERRO]%s %s\n' "$E" "$R" "$*"; }
 step()    { printf '\n%s[%s]%s %s\n' "$Y" "$1" "$R" "$2"; }
 confirm() { local a; read -rp "  $1 [y/N] " a; [[ ${a,,} == y* || ${a,,} == s* ]]; }
-keep_sudo_alive() {  # mantém a senha do sudo válida até o fim da instalação (não pede de novo)
+keep_sudo_alive() {
   ( while kill -0 "$$" 2> /dev/null; do sudo -n true 2> /dev/null; sleep 50; done ) &
   disown
 }
 pause()   { read -rp $'\n  Pressione Enter para continuar...' _; }
 
-# ------------------------------------------------------------------ xfconf
-xf_get() {  # canal propriedade -> valores (um por linha); falha se não existir
+xf_get() {
   local out
   out=$(xfconf-query -c "$1" -p "$2" 2>/dev/null) || return 1
   if [[ $out == "Value is an array"* ]]; then tail -n +3 <<<"$out"; else printf '%s\n' "$out"; fi
 }
 
-xf_set() {  # canal propriedade tipo valor [valor...]  (mais de um valor = array)
+xf_set() {
   local ch=$1 prop=$2 type=$3; shift 3
   local args=(-c "$ch" -p "$prop" -n)
   (( $# > 1 )) && args+=(-a)
@@ -56,7 +55,7 @@ panel_id() {
     || echo panel-1
 }
 
-menu_plugin() {  # /plugins/plugin-N do Whisker Menu (ou Applications Menu)
+menu_plugin() {
   local p
   for p in $(xfconf-query -c xfce4-panel -l 2>/dev/null | grep -E '^/plugins/plugin-[0-9]+$'); do
     case $(xfconf-query -c xfce4-panel -p "$p" 2>/dev/null) in
@@ -66,8 +65,6 @@ menu_plugin() {  # /plugins/plugin-N do Whisker Menu (ou Applications Menu)
 }
 
 wallpaper_properties() {
-  # Propriedades "last-image" de cada monitor conectado e área de trabalho, mais as que já existem.
-  # (Só alterar as existentes falhava quando o monitor ativo tinha outro nome, ex.: monitorVirtual-1.)
   local count monitor ws
   count=$(xf_get xfwm4 /general/workspace_count) || count=4
   {
@@ -80,7 +77,7 @@ wallpaper_properties() {
   } | sort -u
 }
 
-tracked_properties() {  # "canal propriedade tipo" de tudo que o tema altera no xfconf
+tracked_properties() {
   local panel menu p
   panel=$(panel_id); menu=$(menu_plugin)
   echo "xsettings /Net/ThemeName string"
@@ -98,8 +95,7 @@ tracked_properties() {  # "canal propriedade tipo" de tudo que o tema altera no 
   fi
 }
 
-# ---------------------------------------------------- arquivos de texto
-strip_blocks() {  # arquivo [sudo] — remove o bloco HackersHive e blocos de versões antigas (KTC)
+strip_blocks() {
   local file=$1 s=${2:-} tmp
   $s test -f "$file" || return 0
   tmp=$(mktemp)
@@ -111,7 +107,7 @@ strip_blocks() {  # arquivo [sudo] — remove o bloco HackersHive e blocos de ve
   rm -f "$tmp"
 }
 
-add_block() {  # arquivo início fim conteúdo [sudo]
+add_block() {
   local file=$1 begin=$2 end=$3 content=$4 s=${5:-}
   $s mkdir -p "$(dirname "$file")"
   $s touch "$file"
@@ -119,10 +115,9 @@ add_block() {  # arquivo início fim conteúdo [sudo]
   printf '%s\n%s\n%s\n' "$begin" "$content" "$end" | $s tee -a "$file" > /dev/null
 }
 
-# ------------------------------------------------------------- QTerminal
 qt_get() { grep -s '^colorScheme=' "$QT_INI" | head -n1 | cut -d= -f2-; }
 
-qt_set() {  # nome do esquema ("" = remover e usar o padrão do Kali)
+qt_set() {
   mkdir -p "$(dirname "$QT_INI")"; touch "$QT_INI"
   if grep -q '^colorScheme=' "$QT_INI"; then
     if [[ -n $1 ]]; then sed -i "s|^colorScheme=.*|colorScheme=$1|" "$QT_INI"
@@ -134,9 +129,6 @@ qt_set() {  # nome do esquema ("" = remover e usar o padrão do Kali)
 }
 
 qt_apply() {
-  # O QTerminal regrava o qterminal.ini ao ser fechado, desfazendo a troca de esquema
-  # (era a causa do fundo branco). Por isso, aplica agora e de novo quando todas as
-  # janelas do QTerminal abertas forem fechadas.
   qt_set "$1"
   if pgrep -x -u "$USER" qterminal > /dev/null; then
     pkill -u "$USER" -f 'qt-scheme-after-exit' 2> /dev/null
@@ -146,20 +138,18 @@ qt_apply() {
   fi
 }
 
-# -------------------------------------------------------------- usuário
 gecos()      { getent passwd "$USER" | cut -d: -f5; }
 set_gecos()  { [[ $(gecos) == "$1" ]] || sudo usermod -c "$1" "$USER"; }
 
 restart_panel() { xfce4-panel -r > /dev/null 2>&1 || true; }
 
-# ----------------------------------------------------------- backup
-looks_customized() {  # restos de uma instalação anterior (este script, script antigo ou versão Python)
+looks_customized() {
   grep -qs -e 'HACKERS-HIVE' -e 'KTC:' "$GTK_CSS" "$HOME/.zshrc" && return 0
   [[ $(gecos | cut -d, -f1) == "$DISPLAY_NAME" ]] && return 0
   [[ $(xf_get xsettings /Net/ThemeName) == "$GTK_THEME" ]]
 }
 
-is_theme_value() {  # valor colocado por uma instalação anterior? (então salva o padrão do Kali)
+is_theme_value() {
   local dirty=$1 prop=$2 value=$3
   [[ $value == *hackers-hive* || $value == *Colloid-Yellow* || $value == *kali-theme-customizer* ]] && return 0
   (( dirty )) && [[ $prop == /Net/IconThemeName || $prop == */background-* || $prop == */*button* ]]
@@ -182,7 +172,7 @@ save_default() {
     if values=$(xf_get "$ch" "$prop") && ! is_theme_value "$dirty" "$prop" "$values"; then
       printf '%s\t%s\t%s\tset\t%s\n' "$ch" "$prop" "$type" "$(paste -sd';' <<<"$values")"
     else
-      printf '%s\t%s\t%s\tunset\t\n' "$ch" "$prop" "$type"   # sem valor = padrão do sistema (Kali)
+      printf '%s\t%s\t%s\tunset\t\n' "$ch" "$prop" "$type"
     fi
   done < <(tracked_properties) >> "$BACKUP/xfconf.tsv"
 
@@ -190,20 +180,19 @@ save_default() {
   [[ -e $GTK_CSS ]] || touch "$BACKUP/gtk-css-absent"
 
   name=$(gecos)
-  if [[ ${name%%,*} == "$DISPLAY_NAME" ]]; then  # nome de instalação anterior: volta ao vazio (mostra o login)
+  if [[ ${name%%,*} == "$DISPLAY_NAME" ]]; then
     if [[ $name == *,* ]]; then name=",${name#*,}"; else name=""; fi
   fi
   printf '%s' "$name" > "$BACKUP/gecos"
 
   scheme=$(qt_get)
-  [[ $scheme == HackersHive || $scheme == KTC-* ]] && scheme=""   # esquemas de versões antigas
+  [[ $scheme == HackersHive || $scheme == KTC-* ]] && scheme=""
   printf '%s' "$scheme" > "$BACKUP/qterminal-scheme"
 
   date '+%d/%m/%Y %H:%M' > "$BACKUP/saved-at"
   ok "Padrão atual salvo em $BACKUP"
 }
 
-# ================================================================ instalar
 install_theme() {
   clear; banner
   printf '  %sInstalar o Hackers Hive%s\n\n' "$W" "$R"
@@ -220,10 +209,9 @@ install_theme() {
     "Menu|Bordas amarelas, ícone e nome Hackers Hive" \
     "Terminal|Esquema WhiteOnBlack (fundo preto)" \
     "Prompt|hackers㉿hive"; do
-    # printf conta bytes: compensa acentos/símbolos para alinhar a tabela
     local a=${row%%|*} b=${row#*|}
     local pa=$(( 20 + $(printf '%s' "$a" | wc -c) - ${#a} )) pb=$(( 47 + $(printf '%s' "$b" | wc -c) - ${#b} ))
-    [[ $b == *㉿* ]] && (( pb-- ))  # ㉿ ocupa 2 colunas no terminal
+    [[ $b == *㉿* ]] && (( pb-- ))
     printf "  %s│%s %-${pa}s %s│%s %-${pb}s %s│%s\n" "$Y" "$R" "$a" "$Y" "$R" "$b" "$Y" "$R"
   done
   printf '  %s└%s┘%s\n\n' "$Y" "${line//┬/┴}" "$R"
@@ -345,7 +333,6 @@ EOF
   printf '\n  %sHackers Hive instalado!%s Abra um novo terminal; se algo não atualizar, faça logout e login.\n' "$G" "$R"
 }
 
-# ========================================================== novo backup
 create_backup() {
   clear; banner
   printf '  %sCriar novo backup%s\n\n' "$W" "$R"
@@ -357,7 +344,6 @@ create_backup() {
     warn "O tema Hackers Hive está aplicado agora: para os itens do tema será salvo o padrão do Kali."
   fi
   confirm "Criar o novo backup?" || return
-  # mantém os registros do que o tema mudou no sistema (pastas Papirus, prompt do root)
   local keep flag
   keep=$(mktemp -d)
   for flag in papirus-folders root-prompt; do
@@ -369,7 +355,6 @@ create_backup() {
   rm -rf "$keep"
 }
 
-# ============================================================== restaurar
 restore_default() {
   clear; banner
   printf '  %sRestaurar Backup%s\n\n' "$W" "$R"
@@ -390,7 +375,6 @@ restore_default() {
       xfconf-query -c "$ch" -p "$prop" -r 2> /dev/null
     fi
   done < "$BACKUP/xfconf.tsv"
-  # telas que não estavam no backup mas ficaram com o papel de parede do tema: volta ao padrão do Kali
   for prop in $(wallpaper_properties); do
     grep -qF "	$prop	" "$BACKUP/xfconf.tsv" && continue
     if [[ $(xf_get xfce4-desktop "$prop") == *hackers-hive* ]]; then
@@ -427,7 +411,6 @@ restore_default() {
   printf '\n  %sPadrão restaurado!%s Abra um novo terminal; se algo não atualizar, faça logout e login.\n' "$G" "$R"
 }
 
-# ================================================================== ajuda
 show_help() {
   local choice
   while true; do
@@ -473,7 +456,6 @@ show_letter() {
   pause
 }
 
-# ================================================================== menu
 BANNER_HACKERS=(
   '██╗  ██╗ █████╗  ██████╗██╗  ██╗███████╗██████╗ ███████╗'
   '██║  ██║██╔══██╗██╔════╝██║ ██╔╝██╔════╝██╔══██╗██╔════╝'
@@ -491,7 +473,7 @@ BANNER_HIVE=(
   '╚═╝  ╚═╝╚═╝  ╚═══╝  ╚══════╝'
 )
 
-banner() {  # "HACKERS" em branco e "HIVE" em amarelo; empilha em terminais estreitos
+banner() {
   local cols i line subtitle="Hackers Hive  ·  Custom Kali Linux theme  ·  v$VERSION"
   cols=$(tput cols 2> /dev/null || echo 80)
   echo
@@ -531,7 +513,7 @@ main_menu() {
   while true; do
     clear; banner
     if [[ -f $BACKUP/saved-at ]]; then
-      read -r date time < "$BACKUP/saved-at"   # formato: dd/mm/aaaa hh:mm
+      read -r date time < "$BACKUP/saved-at"
       status="Último backup em ${Y}${date}${R} às ${Y}${time}${R}"
     else
       status="${D}Nenhum backup criado ainda${R}"
@@ -554,7 +536,6 @@ main_menu() {
   done
 }
 
-# Chamado em segundo plano por qt_apply: espera o QTerminal fechar e reaplica o esquema.
 if [[ ${1:-} == --qt-scheme-after-exit ]]; then
   while pgrep -x -u "$USER" qterminal > /dev/null; do sleep 2; done
   qt_set "${2:-}"
